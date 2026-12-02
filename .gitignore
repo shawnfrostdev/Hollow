@@ -1,0 +1,19 @@
+# Environment & Secrets
+.env
+*.env
+!.env.example
+cookies.txt
+*.cookies.txt
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+
+# macOS
+.DS_Store
