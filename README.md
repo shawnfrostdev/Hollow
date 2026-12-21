@@ -1,0 +1,70 @@
+# Hollow
+
+A media downloader for video editors, covering YouTube, Instagram and Pinterest.
+
+Hollow saves video, audio and images in formats that editing apps open. It
+prefers H.264, and converts video that a site only offers in AV1 or VP9.
+
+## What's inside
+
+| Folder | Description |
+| :--- | :--- |
+| `apps/web` | The website (Next.js): paste a link, pick a format, convert files |
+| `apps/api` | The API (FastAPI): reads links and streams downloads through FFmpeg |
+| `apps/extension` | The Chrome extension: a floating download bar on all three sites |
+
+## Prerequisites
+
+- Node.js 22 or later
+- Python 3.12
+- FFmpeg
+
+## Getting started
+
+1. Set up and start the API:
+
+   ```bash
+   cd apps/api
+   python3.12 -m venv .venv
+   .venv/bin/pip install -r requirements.txt
+   cp .env.example .env
+   .venv/bin/python -m uvicorn app.main:app --env-file .env --port 8000
+   ```
+
+2. In a second terminal, start the website:
+
+   ```bash
+   cd apps/web
+   npm install
+   npm run dev
+   ```
+
+3. Open <http://localhost:3000>. To add the Chrome extension, click **Install
+   Extension** there, or follow the [extension guide](apps/extension/README.md).
+
+## Configuration
+
+Both settings are optional and go in `apps/api/.env`. Never commit cookie files.
+
+| Variable | Purpose |
+| :--- | :--- |
+| `YOUTUBE_COOKIES_FILE` | Path to a cookie file, for age-restricted videos |
+| `INSTAGRAM_COOKIES_FILE` | Path to a cookie file, for posts that need a login |
+
+## Testing
+
+```bash
+cd apps/extension
+npm install
+npm run typecheck
+npm test
+```
+
+## More
+
+The [architecture guide](guide.md) covers the full design, including parts that
+are not built yet.
+
+## License
+
+UNLICENSED. All rights reserved.
