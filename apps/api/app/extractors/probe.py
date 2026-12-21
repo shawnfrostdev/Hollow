@@ -4,7 +4,6 @@ import asyncio
 import json
 import shutil
 import sys
-from pathlib import Path
 from typing import Any, Optional
 
 import yt_dlp
@@ -104,8 +103,7 @@ def _extract_with_ytdlp(url: str, platform: Platform) -> dict[str, Any]:
 
 async def _extract_with_gallery_dl(url: str, platform: Platform) -> list[Any]:
     """Run gallery-dl -j safely as an argument array (never shell=True)."""
-    gallery_dl_bin = str(Path(sys.executable).parent / "gallery-dl")
-    cmd = [gallery_dl_bin, "-j"]
+    cmd = [sys.executable, "-m", "gallery_dl", "-j"]
     if platform == "instagram" and settings.INSTAGRAM_COOKIES_FILE:
         cmd.extend(["--cookies", settings.INSTAGRAM_COOKIES_FILE])
     cmd.append(url)

@@ -19,6 +19,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /root/.local /root/.local
+# yt-dlp runs YouTube's player code with it.
+COPY --from=node:22-slim /usr/local/bin/node /usr/local/bin/node
 COPY . /app
 
 ENV PATH=/root/.local/bin:$PATH
