@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ipaddress
+import re
 import socket
 from dataclasses import dataclass
 from typing import Literal
@@ -16,10 +17,16 @@ ALLOWED_HOST_PLATFORM: dict[str, Platform] = {
     "youtu.be": "youtube",
     "instagram.com": "instagram",
     "www.instagram.com": "instagram",
-    "pinterest.com": "pinterest",
-    "www.pinterest.com": "pinterest",
     "pin.it": "pinterest",
 }
+
+
+# Spelled out: "pinterest." followed by anything would also match pinterest.evil.com.
+# Same list as the extension's entrypoints/content/index.ts.
+PINTEREST_HOST = re.compile(
+    r"(?:[a-z0-9-]+\.)?pinterest\."
+    r"(?:com|co\.uk|ca|de|fr|es|it|at|ch|ie|pt|se|dk|nz|jp|ph|co\.kr|com\.au|com\.mx|cl|ru)"
+)
 
 
 class URLValidationError(ValueError):
@@ -49,8 +56,7 @@ def _match_platform(hostname: str) -> Platform | None:
     host = hostname.lower().rstrip(".")
     if host in ALLOWED_HOST_PLATFORM:
         return ALLOWED_HOST_PLATFORM[host]
-    # Support regional Pinterest domains like in.pinterest.com, uk.pinterest.com, pinterest.co.uk
-    if host.endswith(".pinterest.com") or host.startswith("pinterest.") or ".pinterest." in host:
+    if PINTEREST_HOST.fullmatch(host):
         return "pinterest"
     return None
 
