@@ -29,6 +29,11 @@ const PLATFORM_META: Record<Platform, { label: string; bgClass: string }> = {
 };
 
 const SPEED_PRESETS = [0.5, 0.75, 1.25, 1.5, 2.0];
+const TIER_LABELS: Record<number, string> = { 4320: "8K", 2160: "4K" };
+const tierLabel = (tier: number) => TIER_LABELS[tier] ?? `${tier}p`;
+/** YouTube has no H.264 above 1080p, so the API converts these while downloading. */
+const needsConverting = (f: MediaFormat) => /^(vp|av01)/.test(f.vcodec ?? "");
+
 const VIDEO_OUTPUT_FORMATS = ["MP4 (H.264)", "MOV (ProRes 422)", "WAV (24-bit)"];
 const IMAGE_OUTPUT_FORMATS = ["PNG", "JPG", "TIFF"];
 
@@ -175,11 +180,12 @@ export function HollowStudio() {
 
   const videoFormats = useMemo(() => {
     if (!result) return [];
-    const targetTiers = [2160, 1440, 1080, 720, 480, 360, 240, 144];
+    const targetTiers = [4320, 2160, 1440, 1080, 720, 480, 360, 240, 144];
     const byTier = new Map<number, MediaFormat & { tier: number }>();
 
     const getQualityTier = (w: number, h: number): number | null => {
       const longSide = Math.max(w, h);
+      if (longSide >= 7000) return 4320;
       if (longSide >= 3600) return 2160;
       if (longSide >= 2400) return 1440;
       if (longSide >= 1800) return 1080;
@@ -567,7 +573,7 @@ export function HollowStudio() {
                                     mode: "video",
                                     height: f.height ?? 1080,
                                   },
-                                  `${f.height ?? ""}p MP4`
+                                  `${tierLabel(f.tier)} MP4`
                                 )
                               }
                             />
@@ -888,9 +894,9 @@ function FormatList({
   emptyText,
   onSelect,
 }: {
-  formats: Array<MediaFormat & { tier?: number }>;
+  formats: Array<MediaFormat & { tier: number }>;
   emptyText: string;
-  onSelect: (format: MediaFormat & { tier?: number }) => void;
+  onSelect: (format: MediaFormat & { tier: number }) => void;
 }) {
   if (formats.length === 0) {
     return (
@@ -903,8 +909,10 @@ function FormatList({
   return (
     <div className="flex flex-col gap-2">
       {formats.map((f) => {
+        const converts = needsConverting(f);
+        // The stated size is the source's; a converted file comes out larger.
         const sizeMb =
-          f.filesize && f.filesize > 0
+          !converts && f.filesize && f.filesize > 0
             ? `${(f.filesize / (1024 * 1024)).toFixed(1)} MB`
             : null;
         return (
@@ -914,7 +922,7 @@ function FormatList({
           >
             <div className="flex min-w-0 items-center gap-3">
               <span className="tabular-nums rounded-[8px] bg-[#24242c] px-2.5 py-1.5 text-xs font-medium text-[#f4f4f6]">
-                {f.tier ? `${f.tier}p` : f.height ? `${f.height}p` : f.resolution || "MP4"}
+                {tierLabel(f.tier)}
               </span>
               <div className="min-w-0">
                 <p className="tabular-nums truncate text-xs font-medium text-[#f4f4f6]">
@@ -923,6 +931,7 @@ function FormatList({
                 </p>
                 <p className="tabular-nums text-[11px] text-[#9898a6]">
                   MP4 · Video + Audio{f.fps ? ` · ${f.fps} fps` : ""}
+                  {converts ? " · Converts, slower" : ""}
                 </p>
               </div>
             </div>
