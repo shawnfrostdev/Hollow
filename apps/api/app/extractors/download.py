@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import re
 import shutil
+import time
 import uuid
 from dataclasses import dataclass
 from typing import Any, AsyncIterator, Literal, Optional
@@ -15,12 +16,15 @@ from app.security.url_validator import Platform
 
 CHUNK_SIZE = 10 * 1024 * 1024  # 10 MB chunks bypass YouTube CDN throttling
 
+MAX_READY_WAIT = 30  # seconds
+
 
 @dataclass
 class ProxyTrack:
     url: str
     headers: dict[str, str]
     filesize: Optional[int] = None
+    is_hls: bool = False
 
 
 @dataclass
@@ -38,6 +42,24 @@ def _safe_filename(title: str, ext: str) -> str:
     cleaned = re.sub(r"[^A-Za-z0-9._-]+", "_", title).strip("._")
     base = cleaned[:80] or "hollow_media"
     return f"{base}.{ext}"
+
+
+def _hls_input(track: ProxyTrack) -> list[str]:
+    """FFmpeg input for a playlist, which the byte-range proxy cannot relay."""
+    headers = "".join(f"{name}: {value}\r\n" for name, value in track.headers.items())
+    return [
+        # A playlist can name any address: keep FFmpeg off local files and plain http.
+        "-protocol_whitelist",
+        "https,tls,tcp,crypto",
+        # Without this, FFmpeg stops after one segment when a playlist keeps all
+        # its segments in a single file, as Pinterest's do.
+        "-http_seekable",
+        "0",
+        "-headers",
+        headers,
+        "-i",
+        track.url,
+    ]
 
 
 def _resolve_ytdlp_stream(
@@ -114,7 +136,8 @@ def _resolve_ytdlp_stream(
                     ProxyTrack(
                         url=str(f["url"]),
                         headers=dict(f.get("http_headers") or {}),
-                        filesize=f.get("filesize") or f.get("filesize_approx"),
+                        filesize=f.get("filesize"),
+                        is_hls=str(f.get("protocol") or "").startswith("m3u8"),
                     )
                 )
     elif info.get("url"):
@@ -122,16 +145,24 @@ def _resolve_ytdlp_stream(
             ProxyTrack(
                 url=str(info["url"]),
                 headers=dict(info.get("http_headers") or {}),
-                filesize=info.get("filesize") or info.get("filesize_approx"),
+                filesize=info.get("filesize"),
+                is_hls=str(info.get("protocol") or "").startswith("m3u8"),
             )
         )
 
     if not tracks:
         raise RuntimeError("No stream URL found.")
 
+    # YouTube answers 403 until a few seconds after it hands out a URL.
+    ready_at = max((f.get("available_at") or 0 for f in req_formats or [info]), default=0)
+    time.sleep(min(max(ready_at - time.time(), 0), MAX_READY_WAIT))
+
     proxy_ids: list[str] = []
     args: list[str] = [ffmpeg_bin, "-loglevel", "error"]
     for trk in tracks:
+        if trk.is_hls:
+            args.extend(_hls_input(trk))
+            continue
         tid = uuid.uuid4().hex
         PROXY_TRACKS[tid] = trk
         proxy_ids.append(tid)
@@ -147,6 +178,9 @@ def _resolve_ytdlp_stream(
         is_aac = audio_codec.startswith("mp4a") or audio_codec == "aac"
         if len(tracks) >= 2:
             args.extend(["-map", "0:v:0", "-map", "1:a:0"])
+        if is_aac and any(trk.is_hls for trk in tracks):
+            # Playlist segments carry AAC in a form MP4 does not accept as is.
+            args.extend(["-bsf:a", "aac_adtstoasc"])
         args.extend(
             [
                 "-c:v",
@@ -226,6 +260,25 @@ async def resolve_media_stream(
     )
 
 
+async def ensure_filesize(track: ProxyTrack) -> None:
+    """Learn the exact size from the CDN when yt-dlp does not report one.
+
+    FFmpeg seeks inside MP4 files, which only works when the proxy can send an
+    exact Content-Range. Without it, output stops after the file header.
+    """
+    if track.filesize:
+        return
+    async with httpx.AsyncClient(
+        headers=track.headers, follow_redirects=True, timeout=30.0
+    ) as client:
+        async with client.stream("GET", track.url, headers={"Range": "bytes=0-0"}) as resp:
+            total = resp.headers.get("content-range", "").rpartition("/")[2]
+            if resp.status_code == 200:
+                total = resp.headers.get("content-length", "")
+    if total.isdigit():
+        track.filesize = int(total)
+
+
 async def stream_chunked_upstream(
     track: ProxyTrack,
     start: int = 0,
@@ -285,7 +338,6 @@ async def stream_ffmpeg_output(resolved: ResolvedStream) -> AsyncIterator[bytes]
     proc = await asyncio.create_subprocess_exec(
         *resolved.ffmpeg_args,
         stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.PIPE,
     )
     assert proc.stdout is not None
     try:
@@ -294,6 +346,10 @@ async def stream_ffmpeg_output(resolved: ResolvedStream) -> AsyncIterator[bytes]
             if not chunk:
                 break
             yield chunk
+        # Break the connection, so the browser reports a failed download
+        # instead of keeping a cut-off file.
+        if await proc.wait() != 0:
+            raise RuntimeError(f"FFmpeg exited with code {proc.returncode}.")
     finally:
         if proc.returncode is None:
             proc.kill()

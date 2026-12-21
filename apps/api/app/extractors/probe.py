@@ -303,7 +303,8 @@ async def probe_media_url(platform: Platform, url: str) -> ProbeResponse:
     try:
         entries = await _extract_with_gallery_dl(url, platform)
         parsed = _normalize_gallery_dl(platform, url, entries)
-        if parsed.items:
+        # "ytdl:" marks a stream gallery-dl hands over; yt-dlp lists its qualities.
+        if parsed.items and not any(i.url.startswith("ytdl:") for i in parsed.items):
             return parsed
     except Exception:
         pass

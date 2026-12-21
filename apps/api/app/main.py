@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import uuid
-from contextlib import asynccontextmanager
-from typing import Literal, Optional
+from contextlib import aclosing, asynccontextmanager
+from typing import AsyncIterator, Literal, Optional
 
 from arq import create_pool
 from arq.connections import ArqRedis, RedisSettings
@@ -15,6 +15,7 @@ from app.config import settings
 from app.extractors.download import (
     PROXY_TRACKS,
     ResolvedStream,
+    ensure_filesize,
     resolve_media_stream,
     stream_chunked_upstream,
     stream_ffmpeg_output,
@@ -127,6 +128,8 @@ async def proxy_track(track_id: str, request: Request) -> Response:
     if track is None:
         raise HTTPException(status_code=404, detail="Track not found.")
 
+    await ensure_filesize(track)
+
     if request.method == "HEAD":
         headers = {"Accept-Ranges": "bytes"}
         if track.filesize:
@@ -171,8 +174,22 @@ async def stream_media(token: str) -> StreamingResponse:
     if resolved is None:
         raise HTTPException(status_code=404, detail="Stream token expired or not found.")
 
+    # Wait for the first bytes: once headers are sent, an error can only become an
+    # empty file in the user's downloads.
+    output = stream_ffmpeg_output(resolved)
+    try:
+        first = await anext(output)
+    except (StopAsyncIteration, RuntimeError) as exc:
+        raise HTTPException(status_code=502, detail="The video could not be read.") from exc
+
+    async def body() -> AsyncIterator[bytes]:
+        async with aclosing(output):
+            yield first
+            async for chunk in output:
+                yield chunk
+
     return StreamingResponse(
-        stream_ffmpeg_output(resolved),
+        body(),
         media_type=resolved.media_type,
         headers={
             "Content-Disposition": f'attachment; filename="{resolved.filename}"',
