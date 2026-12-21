@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import re
 import shutil
 import subprocess
@@ -16,10 +17,16 @@ import yt_dlp
 from app.config import settings
 from app.security.url_validator import Platform
 
+logger = logging.getLogger("uvicorn.error")
+
 CHUNK_SIZE = 10 * 1024 * 1024  # 10 MB chunks bypass YouTube CDN throttling
 
 H264_MAX_SIDE = 4096
 MAX_READY_WAIT = 30  # seconds
+MAX_RETRIES = 4  # in a row, without receiving anything
+# What FFmpeg says when part of a playlist is missing. It carries on regardless.
+SOURCE_GAP = re.compile(rb"ends prematurely|Failed to open segment")
+RETRY_DELAY = 1  # seconds, longer after each try
 
 
 @dataclass
@@ -28,6 +35,7 @@ class ProxyTrack:
     headers: dict[str, str]
     filesize: Optional[int] = None
     is_hls: bool = False
+    failed: bool = False
 
 
 @dataclass
@@ -342,38 +350,52 @@ async def stream_chunked_upstream(
     """Fetch upstream media in 10MB HTTP Range chunks with background prefetching."""
     queue: asyncio.Queue[Optional[bytes]] = asyncio.Queue(maxsize=64)
 
-    async def _producer() -> None:
-        try:
-            async with httpx.AsyncClient(
-                headers=track.headers,
-                follow_redirects=True,
-                timeout=30.0,
-            ) as client:
-                offset = start
-                while True:
-                    if end is not None and offset > end:
-                        break
-                    chunk_end = offset + CHUNK_SIZE - 1
-                    if end is not None:
-                        chunk_end = min(chunk_end, end)
+    async def _fetch() -> None:
+        offset = start
+        attempts = 0
+        async with httpx.AsyncClient(
+            headers=track.headers,
+            follow_redirects=True,
+            timeout=30.0,
+        ) as client:
+            while end is None or offset <= end:
+                chunk_end = offset + CHUNK_SIZE - 1
+                if end is not None:
+                    chunk_end = min(chunk_end, end)
 
+                try:
                     headers = {"Range": f"bytes={offset}-{chunk_end}"}
                     async with client.stream("GET", track.url, headers=headers) as resp:
                         if resp.status_code == 416:
-                            break
-                        if resp.status_code not in (200, 206):
-                            resp.raise_for_status()
+                            return
+                        resp.raise_for_status()
+                        if resp.status_code == 200 and offset > 0:
+                            raise RuntimeError("The server cannot resume this file.")
 
-                        received = 0
                         async for piece in resp.aiter_bytes(262144):
-                            received += len(piece)
+                            offset += len(piece)
+                            attempts = 0
                             await queue.put(piece)
+                except httpx.HTTPError:
+                    attempts += 1
+                    if attempts > MAX_RETRIES:
+                        raise
+                    await asyncio.sleep(RETRY_DELAY * attempts)
+                    continue
 
-                        if resp.status_code == 200 or received < (chunk_end - offset + 1):
-                            break
-                        offset += received
-        finally:
-            await queue.put(None)
+                # Without a known size, a short answer means the end of the file.
+                if resp.status_code == 200 or (end is None and offset <= chunk_end):
+                    return
+
+    async def _producer() -> None:
+        try:
+            await _fetch()
+        except Exception as exc:
+            track.failed = True
+            logger.warning("Source stopped early: %s", type(exc).__name__)
+        # Not in a "finally": when cancelled nobody empties the queue, so this
+        # would wait forever on a full one.
+        await queue.put(None)
 
     task = asyncio.create_task(_producer())
     try:
@@ -393,8 +415,19 @@ async def stream_ffmpeg_output(resolved: ResolvedStream) -> AsyncIterator[bytes]
     proc = await asyncio.create_subprocess_exec(
         *resolved.ffmpeg_args,
         stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
     )
-    assert proc.stdout is not None
+    assert proc.stdout is not None and proc.stderr is not None
+
+    async def _watch(messages: asyncio.StreamReader) -> bool:
+        gap = False
+        async for line in messages:
+            logger.warning("FFmpeg: %s", line.decode(errors="replace").strip())
+            gap = gap or bool(SOURCE_GAP.search(line))
+        return gap
+
+    watcher = asyncio.create_task(_watch(proc.stderr))
+    tracks = [PROXY_TRACKS[tid] for tid in resolved.proxy_ids if tid in PROXY_TRACKS]
     try:
         while True:
             chunk = await proc.stdout.read(131072)
@@ -405,9 +438,13 @@ async def stream_ffmpeg_output(resolved: ResolvedStream) -> AsyncIterator[bytes]
         # instead of keeping a cut-off file.
         if await proc.wait() != 0:
             raise RuntimeError(f"FFmpeg exited with code {proc.returncode}.")
+        # FFmpeg takes a source that stops early for a finished one.
+        if await watcher or any(track.failed for track in tracks):
+            raise RuntimeError("The source stopped before the end.")
     finally:
         if proc.returncode is None:
             proc.kill()
         await proc.wait()
+        watcher.cancel()
         for tid in resolved.proxy_ids:
             PROXY_TRACKS.pop(tid, None)
