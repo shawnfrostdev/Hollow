@@ -1,0 +1,206 @@
+:host {
+  all: initial;
+  --surface-1: #131317;
+  --surface-2: #1b1b21;
+  --surface-3: #24242c;
+  --surface-4: #30303a;
+  --foreground: #f4f4f6;
+  --muted: #9898a6;
+  --error: #f87171;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2147483647;
+  color: var(--foreground);
+  font: 500 12px/1 "IBM Plex Sans", system-ui, sans-serif;
+  color-scheme: dark;
+  transition: opacity 120ms ease;
+}
+.bar[hidden] {
+  display: none;
+}
+@starting-style {
+  .bar {
+    opacity: 0;
+  }
+}
+
+.row {
+  display: flex;
+  gap: 4px;
+  width: max-content;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--surface-1);
+}
+.vertical .row {
+  flex-direction: column;
+}
+.group {
+  display: flex;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--surface-3);
+}
+
+button {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: var(--surface-3);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  transition: transform 160ms var(--ease-out), background-color 150ms ease;
+}
+.group button {
+  border-radius: 0;
+}
+.group .main {
+  flex: 1;
+  justify-content: flex-start;
+}
+.vertical .main {
+  justify-content: flex-start;
+}
+.group .caret {
+  min-width: 26px;
+  padding: 0 6px;
+}
+.compact .row button {
+  padding: 0;
+}
+button:active {
+  transform: scale(0.97);
+}
+button[aria-disabled="true"] {
+  cursor: default;
+}
+button:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: -2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  button:hover {
+    background: var(--surface-4);
+  }
+}
+svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.caret svg {
+  width: 12px;
+  height: 12px;
+}
+.spin {
+  animation: spin 600ms linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.menu {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  box-sizing: border-box;
+  width: 216px;
+  max-height: 300px;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 14px;
+  background: var(--surface-1);
+  transform-origin: top left;
+  transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out);
+}
+.menu.up {
+  top: auto;
+  bottom: calc(100% + 6px);
+  transform-origin: bottom left;
+}
+.menu.end {
+  right: 0;
+  left: auto;
+}
+@starting-style {
+  .menu {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+.menu button {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  background: transparent;
+  font-variant-numeric: tabular-nums;
+}
+.menu button:hover,
+.menu button:focus-visible {
+  background: var(--surface-3);
+}
+.heading {
+  padding: 8px 10px 6px;
+  color: var(--muted);
+}
+.detail {
+  color: var(--muted);
+}
+
+.status {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 260px;
+  margin-top: 6px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--surface-1);
+  line-height: 1.4;
+}
+.status.error {
+  color: var(--error);
+}
+.status:empty {
+  position: absolute;
+  padding: 0;
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  .menu {
+    transition: none;
+  }
+  button:active {
+    transform: none;
+  }
+  @starting-style {
+    .menu {
+      transform: none;
+    }
+  }
+  .spin {
+    animation-duration: 1.6s;
+  }
+}

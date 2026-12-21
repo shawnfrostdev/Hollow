@@ -1,0 +1,19 @@
+{
+  "name": "hollow-extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "build": "wxt build",
+    "postinstall": "wxt prepare",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "package": "wxt build && rm -rf dist/hollow-extension ../web/public/hollow-extension.zip && cp -R dist/chrome-mv3 dist/hollow-extension && cd dist && zip -qrX ../../web/public/hollow-extension.zip hollow-extension"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2",
+    "wxt": "^0.21.5"
+  }
+}
