@@ -3,9 +3,11 @@ from __future__ import annotations
 import asyncio
 import re
 import shutil
+import subprocess
 import time
 import uuid
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Any, AsyncIterator, Literal, Optional
 
 import httpx
@@ -16,6 +18,7 @@ from app.security.url_validator import Platform
 
 CHUNK_SIZE = 10 * 1024 * 1024  # 10 MB chunks bypass YouTube CDN throttling
 
+H264_MAX_SIDE = 4096
 MAX_READY_WAIT = 30  # seconds
 
 
@@ -44,6 +47,30 @@ def _safe_filename(title: str, ext: str) -> str:
     return f"{base}.{ext}"
 
 
+@lru_cache
+def _has_encoder(ffmpeg_bin: str, name: str) -> bool:
+    listing = subprocess.run([ffmpeg_bin, "-hide_banner", "-encoders"], capture_output=True, text=True)
+    return f" {name} " in listing.stdout
+
+
+def _encode_for_editing(ffmpeg_bin: str, video: dict[str, Any]) -> list[str]:
+    """Convert AV1/VP9, which After Effects and Premiere often cannot open.
+
+    H.264 up to 4K. Above that editors' H.264 decoders give up, and HDR needs
+    10 bits, so both use HEVC.
+    """
+    hdr = str(video.get("dynamic_range") or "SDR") != "SDR"
+    side = max(video.get("width") or 0, video.get("height") or 0)
+    if side <= H264_MAX_SIDE and not hdr:
+        return ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p"]
+
+    if _has_encoder(ffmpeg_bin, "hevc_videotoolbox"):
+        codec = ["-c:v", "hevc_videotoolbox", "-q:v", "70", "-pix_fmt", "p010le" if hdr else "yuv420p"]
+    else:
+        codec = ["-c:v", "libx265", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p10le" if hdr else "yuv420p"]
+    return [*codec, "-tag:v", "hvc1"]
+
+
 def _hls_input(track: ProxyTrack) -> list[str]:
     """FFmpeg input for a playlist, which the byte-range proxy cannot relay."""
     headers = "".join(f"{name}: {value}\r\n" for name, value in track.headers.items())
@@ -62,6 +89,15 @@ def _hls_input(track: ProxyTrack) -> list[str]:
     ]
 
 
+def _h264(filters: str = "") -> str:
+    """Format selector for H.264, which Premiere and Resolve edit most reliably.
+
+    Plain files only: the range proxy cannot relay HLS playlists.
+    """
+    video = f"bestvideo{filters}[vcodec^=avc1][protocol=https]"
+    return f"{video}+bestaudio[ext=m4a]/{video}+bestaudio"
+
+
 def _resolve_ytdlp_stream(
     url: str,
     platform: Platform,
@@ -77,6 +113,8 @@ def _resolve_ytdlp_stream(
         "no_warnings": True,
         "skip_download": True,
         "noplaylist": True,
+        # At equal resolution take standard range: HDR looks washed out once converted.
+        "format_sort": ["res", "hdr:SDR"],
         "source_address": "0.0.0.0",
         "js_runtimes": {"node": {}},
         "remote_components": ["ejs:github"],
@@ -90,12 +128,23 @@ def _resolve_ytdlp_stream(
     if mode == "video":
         if height:
             base_opts["format"] = (
+                f"{_h264(f'[height={height}]')}/"
+                f"bestvideo[height={height}][dynamic_range=SDR][protocol=https]+bestaudio[ext=m4a]/"
+                f"bestvideo[height={height}][protocol=https]+bestaudio[ext=m4a]/"
                 f"bestvideo[height<={height}][ext=mp4]+bestaudio[ext=m4a]/"
                 f"bestvideo[height<={height}]+bestaudio/"
                 f"best[height<={height}]/best"
             )
         else:
-            base_opts["format"] = "bestvideo+bestaudio/best"
+            fallback = "bestvideo+bestaudio/best"
+            if platform == "instagram":
+                # Instagram's complete files are H.264 (without saying so) but stop at
+                # 720p. Anything larger is VP9, which is converted below.
+                fallback = (
+                    "bestvideo[height>1280]+bestaudio/bestvideo[width>1280]+bestaudio/"
+                    f"best[format_id!^=dash][protocol=https]/{fallback}"
+                )
+            base_opts["format"] = f"{_h264()}/{fallback}"
     else:
         base_opts["format"] = "bestaudio/best"
 
@@ -175,6 +224,9 @@ def _resolve_ytdlp_stream(
         elif info.get("acodec"):
             audio_codec = str(info.get("acodec") or "")
 
+        video = req_formats[0] if req_formats else info
+        convert = str(video.get("vcodec") or "").startswith(("vp", "av01"))
+
         is_aac = audio_codec.startswith("mp4a") or audio_codec == "aac"
         if len(tracks) >= 2:
             args.extend(["-map", "0:v:0", "-map", "1:a:0"])
@@ -183,8 +235,11 @@ def _resolve_ytdlp_stream(
             args.extend(["-bsf:a", "aac_adtstoasc"])
         args.extend(
             [
-                "-c:v",
-                "copy",
+                *(
+                    _encode_for_editing(ffmpeg_bin, video)
+                    if convert
+                    else ["-c:v", "copy"]
+                ),
                 "-c:a",
                 "copy" if is_aac else "aac",
                 "-movflags",
