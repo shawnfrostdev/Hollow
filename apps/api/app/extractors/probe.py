@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import shutil
 import sys
 from pathlib import Path
 from typing import Any, Optional
@@ -123,6 +124,30 @@ async def _extract_with_gallery_dl(url: str, platform: Platform) -> list[Any]:
     if not raw:
         return []
     return json.loads(raw)
+
+
+async def _measure_video(item: MediaItem) -> None:
+    """Replace the stated size with the file's own.
+
+    Pinterest reports the size that was uploaded, not the size of the file it serves.
+    """
+    ffprobe_bin = shutil.which("ffprobe") or "/opt/homebrew/bin/ffprobe"
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            ffprobe_bin, "-v", "error", "-protocol_whitelist", "https,tls,tcp",
+            "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", item.url,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.DEVNULL,
+        )
+    except OSError:
+        return
+    try:
+        stdout, _ = await asyncio.wait_for(proc.communicate(), timeout=8)
+        width, height = stdout.decode().strip().split(",")[:2]
+        item.width, item.height = int(width), int(height)
+    except (TimeoutError, ValueError):
+        if proc.returncode is None:
+            proc.kill()
 
 
 def _normalize_ytdlp(platform: Platform, source_url: str, info: dict[str, Any]) -> ProbeResponse:
@@ -305,6 +330,7 @@ async def probe_media_url(platform: Platform, url: str) -> ProbeResponse:
         parsed = _normalize_gallery_dl(platform, url, entries)
         # "ytdl:" marks a stream gallery-dl hands over; yt-dlp lists its qualities.
         if parsed.items and not any(i.url.startswith("ytdl:") for i in parsed.items):
+            await asyncio.gather(*(_measure_video(i) for i in parsed.items if i.kind == "video"))
             return parsed
     except Exception:
         pass
