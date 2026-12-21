@@ -6,6 +6,7 @@ import re
 import shutil
 import subprocess
 import time
+import unicodedata
 import uuid
 from dataclasses import dataclass
 from functools import lru_cache
@@ -50,8 +51,14 @@ PROXY_TRACKS: dict[str, ProxyTrack] = {}
 
 
 def _safe_filename(title: str, ext: str) -> str:
-    cleaned = re.sub(r"[^A-Za-z0-9._-]+", "_", title).strip("._")
-    base = cleaned[:80] or "hollow_media"
+    # Keep letters, digits and marks: Hindi, for one, writes its vowels as marks.
+    kept = "".join(
+        c if c in "._-" or unicodedata.category(c)[0] in "LNM" else " "
+        for c in unicodedata.normalize("NFKC", title)
+    )
+    cleaned = re.sub(r"[\s_]+", "_", kept).strip("._")
+    # File systems count bytes, and non-Latin letters take several each.
+    base = cleaned[:80].encode()[:200].decode(errors="ignore") or "hollow_media"
     return f"{base}.{ext}"
 
 

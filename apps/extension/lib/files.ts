@@ -16,7 +16,8 @@ export function safeFilename(title: string, ext: string, slide?: number): string
   const base =
     title
       .normalize("NFKC")
-      .replace(/[^\p{L}\p{N}._-]+/gu, "_")
+      // Marks too: Hindi, for one, writes its vowels as marks.
+      .replace(/[^\p{L}\p{M}\p{N}._-]+/gu, "_")
       .replace(/^[._]+|[._]+$/g, "")
       .slice(0, 80) || "hollow_media";
   return `${base}${slide === undefined ? "" : `_${slide + 1}`}.${ext}`;

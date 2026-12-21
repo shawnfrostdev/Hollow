@@ -3,6 +3,7 @@ from __future__ import annotations
 import uuid
 from contextlib import aclosing, asynccontextmanager
 from typing import AsyncIterator, Literal, Optional
+from urllib.parse import quote
 
 from arq import create_pool
 from arq.connections import ArqRedis, RedisSettings
@@ -188,11 +189,16 @@ async def stream_media(token: str) -> StreamingResponse:
             async for chunk in output:
                 yield chunk
 
+    # Headers are ASCII only, so the full name goes in the encoded form.
+    ascii_name = resolved.filename if resolved.filename.isascii() else f"hollow_media.{resolved.filename.rpartition('.')[2]}"
+
     return StreamingResponse(
         body(),
         media_type=resolved.media_type,
         headers={
-            "Content-Disposition": f'attachment; filename="{resolved.filename}"',
+            "Content-Disposition": (
+                f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(resolved.filename)}"
+            ),
             "Cache-Control": "no-store",
         },
     )

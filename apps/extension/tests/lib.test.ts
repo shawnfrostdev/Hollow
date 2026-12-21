@@ -43,6 +43,7 @@ describe("files", () => {
     expect(safeFilename("日本語", "jpg", 1)).toBe("日本語_2.jpg");
     expect(safeFilename("../..", "png")).toBe("hollow_media.png");
   });
+  it("keeps Hindi vowel signs", () => expect(safeFilename("दिल की बात", "mp4")).toBe("दिल_की_बात.mp4"));
 });
 
 describe("Instagram", () => {
