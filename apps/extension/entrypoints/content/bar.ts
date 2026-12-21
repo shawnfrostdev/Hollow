@@ -102,7 +102,8 @@ export class Bar {
     if (previous && sameItem(previous.item, next.item)) {
       // Hover previews swap in a bigger, cropped video. Moving to it would pull
       // the bar out from under the pointer, so stay on the original picture.
-      if (!next.opened && previous.element.isConnected && previous.element.getBoundingClientRect().width > 0) {
+      // Instagram has none, but its carousels slide the original away.
+      if (!next.opened && next.item.platform !== "instagram" && previous.element.isConnected && previous.element.getBoundingClientRect().width > 0) {
         this.target = previous;
       }
       this.place();
@@ -198,7 +199,12 @@ export class Bar {
           icon: "image",
           label: "This slide",
           sections: [],
-          run: () => saveSlide(item, currentSlide(this.target!, this.media!)),
+          run: async () => {
+            const slide = currentSlide(this.target!, this.media!);
+            // Better to ask than to save the wrong one.
+            if (slide === null) throw new Error(`Can't tell which slide this is. Pick it with the arrow next to "All ${slides.length}".`);
+            return saveSlide(item, slide);
+          },
         },
         { key: "all", icon: "slides", label: `All ${slides.length}`, sections: ["slides"], run: () => saveAll(item) },
       ];

@@ -1,4 +1,4 @@
-import { basename } from "@/lib/files";
+import { basename, slideFromOffset } from "@/lib/files";
 import { parseItem } from "@/lib/ids";
 import type { Item, Media } from "@/lib/types";
 
@@ -98,22 +98,42 @@ export function findOpened(): Target | null {
   return best && { item, element: best, opened: true };
 }
 
-/** Which carousel slide is on screen right now. */
-export function currentSlide(target: Target, media: Media): number {
-  if (media.slides.length < 2) return 0;
+/** The slide Instagram is showing, from the carousel's layout. */
+function slideOnScreen(element: Element): number | null {
+  for (const li of element.closest("ul")?.children ?? []) {
+    if (!(li instanceof HTMLLIElement)) continue;
+    const r = li.getBoundingClientRect();
+    if (r.width < 100) continue; // the 1px spacer that ends the list
+    const top = Math.max(r.top, 0);
+    const bottom = Math.min(r.bottom, innerHeight);
+    // The slides either side are clipped: next to this one, but not hit.
+    if (bottom <= top || !document.elementsFromPoint(r.left + r.width / 2, (top + bottom) / 2).includes(li)) continue;
+    return slideFromOffset(li.style.transform, r.width);
+  }
+  return null;
+}
 
-  if (target.element instanceof HTMLImageElement) {
-    const name = basename(target.element.currentSrc || target.element.src);
+/** Which carousel slide is on screen right now, or null when the page doesn't tell. */
+export function currentSlide(target: Target, media: Media): number | null {
+  const { element } = target;
+  const count = media.slides.length;
+  if (count < 2) return 0;
+
+  const placed = slideOnScreen(element);
+  if (placed !== null && placed < count) return placed;
+
+  if (element instanceof HTMLImageElement) {
+    const name = basename(element.currentSrc || element.src);
     const match = media.slides.findIndex((s) => s.image && basename(s.image.url) === name);
     if (match >= 0) return match;
   }
   if (target.opened) {
     const index = Number(new URL(location.href).searchParams.get("img_index")) - 1;
-    if (index >= 0 && index < media.slides.length) return index;
+    if (index >= 0 && index < count) return index;
   }
-  if (target.element instanceof HTMLVideoElement) {
+  if (element instanceof HTMLVideoElement) {
     const videos = media.slides.flatMap((s, i) => (s.videos.length ? [i] : []));
-    if (videos.length) return videos[0];
+    if (videos.length === 1) return videos[0];
   }
-  return 0;
+  return null;
 }

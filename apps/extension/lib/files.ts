@@ -23,6 +23,13 @@ export function safeFilename(title: string, ext: string, slide?: number): string
   return `${base}${slide === undefined ? "" : `_${slide + 1}`}.${ext}`;
 }
 
+/** Carousels place slide N at N times its width. Null when `transform` isn't such a place. */
+export function slideFromOffset(transform: string, width: number): number | null {
+  const offset = Number(transform.match(/^translateX\((-?[\d.]+)px\)$/)?.[1] ?? NaN);
+  const index = Math.round(offset / width);
+  return width > 0 && index >= 0 && Math.abs(offset - index * width) < width * 0.05 ? index : null;
+}
+
 /** Quality name from the long side, so portrait and widescreen both read right. */
 export function qualityLabel(width: number, height: number): string {
   const long = Math.max(width, height);

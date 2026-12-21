@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { qualityLabel, safeFilename } from "../lib/files";
+import { qualityLabel, safeFilename, slideFromOffset } from "../lib/files";
 import { normalizeProbe } from "../lib/hollow";
 import { parseItem } from "../lib/ids";
 import { normalizeInstagram, shortcodeToId } from "../lib/instagram";
@@ -44,6 +44,14 @@ describe("files", () => {
     expect(safeFilename("../..", "png")).toBe("hollow_media.png");
   });
   it("keeps Hindi vowel signs", () => expect(safeFilename("दिल की बात", "mp4")).toBe("दिल_की_बात.mp4"));
+  it("reads a carousel slide's number from its position", () => {
+    expect(slideFromOffset("translateX(0px)", 479)).toBe(0);
+    expect(slideFromOffset("translateX(958px)", 479)).toBe(2);
+    expect(slideFromOffset("translateX(1403.99px)", 468)).toBe(3);
+    expect(slideFromOffset("translateX(200px)", 479)).toBeNull();
+    expect(slideFromOffset("scale(1.1)", 479)).toBeNull();
+    expect(slideFromOffset("translateX(0px)", 0)).toBeNull();
+  });
 });
 
 describe("Instagram", () => {
