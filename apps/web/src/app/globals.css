@@ -52,6 +52,22 @@ body {
   transform: scale(0.97);
 }
 
+.hollow-dialog {
+  opacity: 1;
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+}
+
+.hollow-dialog::backdrop {
+  background-color: rgb(0 0 0 / 0.6);
+}
+
+@starting-style {
+  .hollow-dialog[open] {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
   .hollow-surface-hover:hover {
     background-color: var(--surface-3);
@@ -63,7 +79,8 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .hollow-pressable,
-  .hollow-input-press {
+  .hollow-input-press,
+  .hollow-dialog {
     transition: none;
   }
   .hollow-pressable:active,

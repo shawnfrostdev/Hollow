@@ -12,6 +12,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import { InstallExtension } from "@/components/InstallExtension";
 import { detectPlatform, formatBytes, formatDuration } from "@/lib/format";
 import type { MediaFormat, Platform, ProbeResponse } from "@/lib/types";
 
@@ -347,18 +348,7 @@ export function HollowStudio() {
               })}
             </div>
 
-            <button
-              type="button"
-              onClick={() =>
-                toast.info(
-                  "The browser extension for YouTube, Instagram, and Pinterest is scheduled in Step 6."
-                )
-              }
-              className="hollow-pressable order-2 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-[12px] bg-[#f4f4f6] px-3.5 text-xs font-medium text-[#0a0a0c] sm:order-3 sm:px-4"
-            >
-              <DownloadSimple size={14} weight="bold" />
-              <span>Install Extension</span>
-            </button>
+            <InstallExtension />
           </nav>
         </header>
 
