@@ -53,8 +53,16 @@ Both settings are optional and go in `apps/api/.env`. Never commit cookie files.
 
 ## Testing
 
+The API, from `apps/api`:
+
 ```bash
-cd apps/extension
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python -m pytest
+```
+
+The extension, from `apps/extension`:
+
+```bash
 npm install
 npm run typecheck
 npm test
