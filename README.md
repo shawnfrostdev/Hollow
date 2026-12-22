@@ -2,7 +2,11 @@
 
 Download video, audio and images from YouTube, Instagram and Pinterest, in files your editing app can open.
 
-![The Hollow website, with a box for pasting a link](docs/images/website.png)
+[![Latest release](https://img.shields.io/github/v/release/shawnfrostdev/Hollow?display_name=release&label=release&color=24242c)](https://github.com/shawnfrostdev/Hollow/releases/latest)
+[![Runs on macOS](https://img.shields.io/badge/runs_on-macOS-24242c?logo=apple)](#install)
+[![Chrome extension](https://img.shields.io/badge/Chrome-extension-24242c?logo=googlechrome&logoColor=white)](#install)
+
+![Hollow's download bar, with Video, Audio and Image buttons and a list of video sizes from 720p to 4K](docs/images/header.png)
 
 Hollow is for video editors who are tired of clips that won't import. Many sites
 serve AV1 or VP9 video, which After Effects and other editors often refuse.
@@ -102,6 +106,8 @@ npm run dev
 
 The website is now at <http://localhost:3000>. If Hollow is already installed on
 this Mac, free the port first with `apps/api/autostart.sh stop`.
+
+![The Hollow website, with a box for pasting a link](docs/images/website.png)
 
 | Folder | What's in it |
 | :--- | :--- |
