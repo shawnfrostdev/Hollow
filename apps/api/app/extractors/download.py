@@ -20,7 +20,7 @@ from app.security.url_validator import Platform
 
 logger = logging.getLogger("uvicorn.error")
 
-CHUNK_SIZE = 10 * 1024 * 1024  # 10 MB chunks bypass YouTube CDN throttling
+CHUNK_SIZE = 10 * 1024 * 1024  # YouTube slows down longer requests
 
 H264_MAX_SIDE = 4096
 MAX_READY_WAIT = 30  # seconds
@@ -318,7 +318,7 @@ async def resolve_media_stream(
     audio_format: Literal["mp3", "mp4", "wav"] = "mp3",
     proxy_base_url: str = "http://127.0.0.1:8000",
 ) -> ResolvedStream:
-    """Resolve direct stream URLs and register 10MB range-chunked proxy tracks for FFmpeg."""
+    """Pick the sources for a download and prepare the FFmpeg command."""
     return await asyncio.to_thread(
         _resolve_ytdlp_stream,
         url,
@@ -354,7 +354,7 @@ async def stream_chunked_upstream(
     start: int = 0,
     end: Optional[int] = None,
 ) -> AsyncIterator[bytes]:
-    """Fetch upstream media in 10MB HTTP Range chunks with background prefetching."""
+    """Fetch a file in chunks, reading ahead of FFmpeg."""
     queue: asyncio.Queue[Optional[bytes]] = asyncio.Queue(maxsize=64)
 
     async def _fetch() -> None:
@@ -418,7 +418,7 @@ async def stream_chunked_upstream(
 
 
 async def stream_ffmpeg_output(resolved: ResolvedStream) -> AsyncIterator[bytes]:
-    """Spawn FFmpeg reading from the chunked local proxy and yield output bytes."""
+    """Run FFmpeg and yield its output."""
     proc = await asyncio.create_subprocess_exec(
         *resolved.ffmpeg_args,
         stdout=asyncio.subprocess.PIPE,

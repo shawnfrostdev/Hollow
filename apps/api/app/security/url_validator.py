@@ -32,7 +32,7 @@ PINTEREST_DOMAINS = frozenset(
 
 
 class URLValidationError(ValueError):
-    """Raised when a submitted URL fails allowlist or SSRF validation."""
+    """The link is not one Hollow may open."""
 
 
 @dataclass(frozen=True)
@@ -65,7 +65,7 @@ def _match_platform(hostname: str) -> Platform | None:
 
 
 def validate_media_url(raw_url: str) -> ValidatedURL:
-    """Validate URL scheme, allowlisted platform domain, and public DNS resolution (SSRF guard)."""
+    """Allow only the supported sites, and only at public addresses."""
     cleaned = raw_url.strip()
     if not cleaned:
         raise URLValidationError("Please enter a URL.")

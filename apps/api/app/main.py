@@ -29,7 +29,7 @@ STREAM_TOKENS: dict[str, ResolvedStream] = {}
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Manage Redis/arq connection pool across application lifecycle."""
+    """Connect to Redis if it is running. Downloads work without it."""
     redis_pool: Optional[ArqRedis] = None
     try:
         redis_pool = await create_pool(RedisSettings.from_dsn(settings.REDIS_URL))
@@ -66,7 +66,6 @@ class ResolveStreamRequest(BaseModel):
 
 @app.get("/health")
 async def health() -> dict[str, object]:
-    """Basic liveness and Redis pool check."""
     return {
         "status": "ok",
         "service": "hollow-api",
@@ -76,7 +75,7 @@ async def health() -> dict[str, object]:
 
 @app.post("/api/probe", response_model=ProbeResponse)
 async def probe_url(payload: ProbeRequest) -> ProbeResponse:
-    """Validate URL against SSRF rules and extract platform metadata."""
+    """List the sizes and formats for a link."""
     try:
         validated = validate_media_url(payload.url)
     except URLValidationError as exc:
@@ -93,7 +92,7 @@ async def resolve_stream_endpoint(
     payload: ResolveStreamRequest,
     request: Request,
 ) -> dict[str, str]:
-    """Resolve upstream media URLs without downloading, returning a live stream endpoint."""
+    """Prepare a download and return its single-use address."""
     try:
         validated = validate_media_url(payload.url)
     except URLValidationError as exc:
@@ -124,7 +123,7 @@ async def resolve_stream_endpoint(
 @app.head("/_proxy/{track_id}")
 @app.get("/_proxy/{track_id}")
 async def proxy_track(track_id: str, request: Request) -> Response:
-    """Internal 10MB Range-chunked proxy feeding FFmpeg at full CDN speed."""
+    """Serve a source file to FFmpeg."""
     track = PROXY_TRACKS.get(track_id)
     if track is None:
         raise HTTPException(status_code=404, detail="Track not found.")
@@ -170,7 +169,7 @@ async def proxy_track(track_id: str, request: Request) -> Response:
 
 @app.get("/api/stream/{token}")
 async def stream_media(token: str) -> StreamingResponse:
-    """Stream FFmpeg-muxed/transcoded bytes directly into the browser download manager."""
+    """Send the finished file to the browser as FFmpeg makes it."""
     resolved = STREAM_TOKENS.pop(token, None)
     if resolved is None:
         raise HTTPException(status_code=404, detail="Stream token expired or not found.")

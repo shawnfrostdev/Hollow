@@ -102,7 +102,6 @@ def _extract_with_ytdlp(url: str, platform: Platform) -> dict[str, Any]:
 
 
 async def _extract_with_gallery_dl(url: str, platform: Platform) -> list[Any]:
-    """Run gallery-dl -j safely as an argument array (never shell=True)."""
     cmd = [sys.executable, "-m", "gallery_dl", "-j"]
     if platform == "instagram" and settings.INSTAGRAM_COOKIES_FILE:
         cmd.extend(["--cookies", settings.INSTAGRAM_COOKIES_FILE])
@@ -164,7 +163,7 @@ def _normalize_ytdlp(platform: Platform, source_url: str, info: dict[str, Any]) 
 
         size = f.get("filesize") or f.get("filesize_approx")
         if not size and f.get("tbr") and info.get("duration"):
-            # tbr is in kbps; convert to bytes
+            # tbr is in kilobits per second.
             size = int((float(f["tbr"]) * 1000.0 / 8.0) * float(info["duration"]))
 
         formats.append(
@@ -240,7 +239,7 @@ def _normalize_gallery_dl(platform: Platform, source_url: str, entries: list[Any
     idx = 0
     errors: list[str] = []
     for entry in entries:
-        # gallery-dl -j emits tuples/lists: [tag, url, metadata_dict] or [tag, metadata_dict]
+        # Either [tag, url, metadata] or [tag, metadata].
         if not isinstance(entry, list) or len(entry) < 2:
             continue
         tag = entry[0]
@@ -286,13 +285,12 @@ def _normalize_gallery_dl(platform: Platform, source_url: str, entries: list[Any
 
 
 async def probe_media_url(platform: Platform, url: str) -> ProbeResponse:
-    """Probe metadata using yt-dlp for video streams and gallery-dl for image/carousel posts."""
+    """List what a link offers: yt-dlp for video, gallery-dl for photos and carousels."""
     if platform == "youtube":
         info = await asyncio.to_thread(_extract_with_ytdlp, url, platform)
         return _normalize_ytdlp(platform, url, info)
 
     if platform == "instagram":
-        # Reels/TV route to yt-dlp first; /p/ posts try gallery-dl then fallback to yt-dlp
         if "/reel/" in url or "/tv/" in url:
             info = await asyncio.to_thread(_extract_with_ytdlp, url, platform)
             return _normalize_ytdlp(platform, url, info)
@@ -322,7 +320,6 @@ async def probe_media_url(platform: Platform, url: str) -> ProbeResponse:
             str(gallery_err) if gallery_err else "No downloadable media found for this Instagram URL."
         )
 
-    # Pinterest: try gallery-dl for high-res originals/pins, fallback to yt-dlp for video pins
     try:
         entries = await _extract_with_gallery_dl(url, platform)
         parsed = _normalize_gallery_dl(platform, url, entries)

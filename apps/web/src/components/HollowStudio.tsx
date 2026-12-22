@@ -40,7 +40,7 @@ const IMAGE_OUTPUT_FORMATS = ["PNG", "JPG", "TIFF"];
 export function HollowStudio() {
   const [activePage, setActivePage] = useState<NavPage>("downloader");
 
-  // Page 1: Video Downloader state
+  // Downloader
   const [url, setUrl] = useState("");
   const [urlError, setUrlError] = useState<string | null>(null);
   const [hiddenTooltip, setHiddenTooltip] = useState<ReturnType<typeof detectPlatform>>(null);
@@ -49,11 +49,11 @@ export function HollowStudio() {
   const [activeTab, setActiveTab] = useState<ResultTab>("video");
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Page 2: Video Editor (Audio Speed without Pitch Shift) state
+  // Audio editor
   const [editorFile, setEditorFile] = useState<File | null>(null);
   const [speed, setSpeed] = useState<number>(1.25);
 
-  // Page 3: Converter (Video & Image) state
+  // Converter
   const [convertMode, setConvertMode] = useState<ConvertMode>("video");
   const [convertFile, setConvertFile] = useState<File | null>(null);
   const [targetFormat, setTargetFormat] = useState<string>(VIDEO_OUTPUT_FORMATS[0]);
@@ -308,7 +308,6 @@ export function HollowStudio() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="flex min-h-dvh w-full flex-col px-4 pt-4 pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-6">
-        {/* Floating Top Navigation Bar */}
         <header className="sticky top-4 z-40 mx-auto w-full max-w-[1200px]">
           <nav
             aria-label="Primary"
@@ -355,9 +354,8 @@ export function HollowStudio() {
           </nav>
         </header>
 
-        {/* Centered Workspace on Every Screen */}
         <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col items-center justify-center py-8">
-          {/* Page 1: Video Downloader */}
+          {/* Downloader */}
           {activePage === "downloader" && (
             <div className="flex w-full flex-col items-center gap-5">
               <div className="flex flex-col items-center gap-1.5 text-center">
@@ -450,7 +448,6 @@ export function HollowStudio() {
                   </div>
                 </form>
 
-                {/* Centered Brand Tooltip Below URL Bar */}
                 <AnimatePresence mode="wait">
                   {detectedPlatform && detectedPlatform !== hiddenTooltip ? (
                     <motion.div
@@ -489,7 +486,7 @@ export function HollowStudio() {
                     className="w-full max-w-[1200px] overflow-hidden rounded-[24px] bg-[#131317] p-4 sm:p-5"
                   >
                     <div className="grid grid-cols-1 gap-5 lg:grid-cols-[380px_1fr]">
-                      {/* Left Column: Preview, Title & Creator */}
+                      {/* Preview */}
                       <div className="flex flex-col gap-4 rounded-[16px] bg-[#1b1b21] p-4">
                         <div className="relative aspect-video w-full overflow-hidden rounded-[12px] bg-[#24242c]">
                           {result.thumbnail ? (
@@ -527,7 +524,7 @@ export function HollowStudio() {
                         </div>
                       </div>
 
-                      {/* Right Column: Fixed-Height Tabs & Formats */}
+                      {/* Formats */}
                       <div className="flex min-w-0 flex-col">
                         <div className="flex items-center gap-1.5 rounded-[14px] bg-[#1b1b21] p-1.5">
                           {(
@@ -690,7 +687,7 @@ export function HollowStudio() {
             </div>
           )}
 
-          {/* Page 2: Audio Editor (Audio Speed without Pitch Shift) */}
+          {/* Audio editor */}
           {activePage === "editor" && (
             <div className="flex w-full flex-col items-center gap-5">
               <div className="flex flex-col items-center gap-1.5 text-center">
@@ -779,7 +776,7 @@ export function HollowStudio() {
             </div>
           )}
 
-          {/* Page 3: Converter (Video & Image) */}
+          {/* Converter */}
           {activePage === "converter" && (
             <div className="flex w-full flex-col items-center gap-5">
               <div className="flex flex-col items-center gap-1.5 text-center">
