@@ -43,7 +43,7 @@ export function HollowStudio() {
   // Page 1: Video Downloader state
   const [url, setUrl] = useState("");
   const [urlError, setUrlError] = useState<string | null>(null);
-  const [showPlatformTooltip, setShowPlatformTooltip] = useState(false);
+  const [hiddenTooltip, setHiddenTooltip] = useState<ReturnType<typeof detectPlatform>>(null);
   const [isProbing, setIsProbing] = useState(false);
   const [result, setResult] = useState<ProbeResponse | null>(null);
   const [activeTab, setActiveTab] = useState<ResultTab>("video");
@@ -61,15 +61,12 @@ export function HollowStudio() {
   const detectedPlatform = useMemo(() => detectPlatform(url), [url]);
 
   useEffect(() => {
-    if (!detectedPlatform) {
-      setShowPlatformTooltip(false);
-      return;
-    }
-    setShowPlatformTooltip(true);
-    const timer = window.setTimeout(() => {
-      setShowPlatformTooltip(false);
-    }, 1800);
-    return () => window.clearTimeout(timer);
+    if (!detectedPlatform) return;
+    const timer = window.setTimeout(() => setHiddenTooltip(detectedPlatform), 1800);
+    return () => {
+      window.clearTimeout(timer);
+      setHiddenTooltip(null);
+    };
   }, [detectedPlatform]);
 
   const showErrorToast = useCallback(
@@ -105,7 +102,7 @@ export function HollowStudio() {
     }
 
     setUrlError(null);
-    setShowPlatformTooltip(false);
+    setHiddenTooltip(detectedPlatform);
     setIsProbing(true);
     const toastId = toast.loading("Inspecting media streams…");
 
@@ -141,7 +138,7 @@ export function HollowStudio() {
     } finally {
       setIsProbing(false);
     }
-  }, [showErrorToast]);
+  }, [showErrorToast, detectedPlatform]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -455,7 +452,7 @@ export function HollowStudio() {
 
                 {/* Centered Brand Tooltip Below URL Bar */}
                 <AnimatePresence mode="wait">
-                  {detectedPlatform && showPlatformTooltip ? (
+                  {detectedPlatform && detectedPlatform !== hiddenTooltip ? (
                     <motion.div
                       key={detectedPlatform}
                       role="status"
