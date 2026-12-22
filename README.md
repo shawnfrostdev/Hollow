@@ -130,5 +130,5 @@ this Mac, free the port first with `apps/api/autostart.sh stop`.
 
 ## License
 
-UNLICENSED. All rights reserved. You can read the code here, but you need
-permission to reuse it.
+[MIT](LICENSE). Use it, change it and share it, as long as you keep the copyright
+notice.

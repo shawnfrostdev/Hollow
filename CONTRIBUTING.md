@@ -2,8 +2,8 @@
 
 Found a bug? [Open an issue](https://github.com/shawnfrostdev/Hollow/issues/new/choose)
 with the link you tried. For anything bigger than a small fix, open an issue
-before you write code. Hollow has no open-source license, so ask before reusing
-any of it.
+before you write code. Hollow uses the [MIT license](LICENSE), and so will
+anything you contribute.
 
 ## Set up
 
