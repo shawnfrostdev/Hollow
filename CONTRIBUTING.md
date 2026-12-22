@@ -50,7 +50,9 @@ Only the owner can release, because updates are signed with a private key kept
 in `~/.config/hollow/update-key.pem`.
 
 1. In the changelog, move the unreleased lines under a new heading, such as
-   `## [2] - 2027-01-15`, and update the links at the bottom.
+   `## [1.1.0] - 2027-01-15`, and update the links at the bottom. Raise the
+   middle number for new features and the last one for fixes only. The link uses
+   the tag, which is a plain number that goes up by one: `v2`, then `v3`.
 2. Commit and push to `main`.
 3. Run `setup/publish.sh`.
 

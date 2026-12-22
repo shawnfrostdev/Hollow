@@ -1,7 +1,8 @@
 #!/bin/bash
 # Sends the committed version of Hollow to every Mac it is installed on.
 # They pick it up within four hours, or at the next login. Describe the version
-# in CHANGELOG.md first, under "## [number] - date".
+# in CHANGELOG.md first, under "## [1.1.0] - date". People see that name. The
+# updater compares a plain number, which goes up by one each time and is the tag.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -25,8 +26,12 @@ if ! last="$(gh api "repos/$REPO/releases/latest" -q .tag_name 2>&1)"; then
 fi
 [[ "$last" =~ ^v[0-9]+$ ]] || fail "Could not read the last version: $last"
 version=$((${last#v} + 1))
-notes="$(awk -v head="## [$version]" 'index($0, head) == 1 { on = 1; next } /^## |^\[/ { on = 0 } on' CHANGELOG.md)"
-[ -n "${notes//[[:space:]]/}" ] || fail "Describe version $version in CHANGELOG.md first."
+name="$(sed -nE 's/^## \[([0-9][^]]*)\].*/\1/p' CHANGELOG.md | head -1)"
+[[ "$name" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "The newest name in CHANGELOG.md should look like 1.1.0, not: $name"
+titles="$(gh api "repos/$REPO/releases" --paginate -q '.[].name')" || fail "Could not read the earlier releases."
+! grep -qxF "$name" <<<"$titles" || fail "$name is already published. Describe the new version in CHANGELOG.md first."
+notes="$(awk -v head="## [$name]" 'index($0, head) == 1 { on = 1; next } /^## |^\[/ { on = 0 } on' CHANGELOG.md)"
+[ -n "${notes//[[:space:]]/}" ] || fail "Describe version $name in CHANGELOG.md first."
 
 echo "Running the tests…"
 (cd apps/api && .venv/bin/python -m pytest -q)
@@ -49,7 +54,7 @@ echo "$version" >"$WORK/version"
   "$WORK/hollow-setup.command" >/dev/null || fail "The signing key does not match setup/update.pub."
 
 gh release create "v$version" --repo "$REPO" --target "$(git rev-parse HEAD)" \
-  --title "Hollow $version" --notes "$notes" \
+  --title "$name" --notes "$notes" \
   "$WORK/hollow-setup.command" "$WORK/hollow-setup.command.sig" "$WORK/version"
-echo "Published version $version. Other Macs will have it within four hours."
+echo "Published $name (v$version). Other Macs will have it within four hours."
 echo "To update this Mac too, run: apps/api/autostart.sh install"

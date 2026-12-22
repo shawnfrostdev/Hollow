@@ -1,14 +1,14 @@
 # Changelog
 
 Changes that people using Hollow will notice, newest first. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions are plain
-numbers: each release adds one.
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
+[Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [1] - 2026-12-22
+## [1.0.0] - 2026-12-22
 
-The first release.
+The first stable release.
 
 ### Added
 
@@ -21,4 +21,4 @@ The first release.
 - Automatic updates. A version that won't start is rolled back.
 
 [Unreleased]: https://github.com/shawnfrostdev/Hollow/compare/v1...HEAD
-[1]: https://github.com/shawnfrostdev/Hollow/releases/tag/v1
+[1.0.0]: https://github.com/shawnfrostdev/Hollow/releases/tag/v1
