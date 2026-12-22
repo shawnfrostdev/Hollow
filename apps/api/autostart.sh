@@ -5,6 +5,7 @@
 #   ./autostart.sh stop      stop it until the next login (frees port 8000)
 #   ./autostart.sh start     start it again
 #   ./autostart.sh status    say whether it is running
+#   ./autostart.sh refresh   get the latest yt-dlp and gallery-dl
 #   ./autostart.sh remove    undo everything
 set -euo pipefail
 
@@ -14,10 +15,12 @@ SOURCE="$(cd "$(dirname "$0")" && pwd)"
 HOME_DIR="$HOME/Library/Application Support/Hollow"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 LOG="$HOME/Library/Logs/Hollow.log"
+# Installed by setup/setup.sh on other Macs.
+UPDATER="com.hollow.update"
 DOMAIN="gui/$(id -u)"
 URL="http://127.0.0.1:8000/health"
 
-running() { curl -sf -m 2 "$URL" 2>/dev/null | grep -q hollow-api; }
+running() { [[ "$(curl -sf -m 2 "$URL" 2>/dev/null)" == *hollow-api* ]]; }
 loaded() { launchctl print "$DOMAIN/$LABEL" >/dev/null 2>&1; }
 
 stop() {
@@ -93,6 +96,71 @@ XML
   plutil -lint -s "$PLIST"
 }
 
+# Make a second copy of the packages, so a failed update leaves the first alone.
+prepare_packages() {
+  cd "$HOME_DIR"
+  rm -rf .venv.new
+  if [ -x .venv/bin/python ]; then
+    cp -cR .venv .venv.new 2>/dev/null || { rm -rf .venv.new; cp -R .venv .venv.new; }
+  else
+    python3.12 -m venv .venv.new
+  fi
+  .venv.new/bin/python -m pip install -q --disable-pip-version-check --upgrade "$@"
+}
+
+# Restarting cuts off downloads, so give them ten minutes to finish.
+wait_until_idle() {
+  for _ in $(seq 60); do
+    lsof -nP -iTCP:8000 -sTCP:ESTABLISHED >/dev/null 2>&1 || return 0
+    sleep 10
+  done
+  echo "Hollow is busy downloading. Trying again later."
+  return 1
+}
+
+# Start using the .new copies. Go back to the old ones if Hollow won't start.
+switch() {
+  local part
+  cd "$HOME_DIR"
+  stop
+  for part in .venv app; do
+    [ -e "$part.new" ] || continue
+    rm -rf "$part.old"
+    [ ! -e "$part" ] || mv "$part" "$part.old"
+    mv "$part.new" "$part"
+  done
+  if start; then
+    rm -rf .venv.old app.old
+    touch packages-updated
+    return 0
+  fi
+  [ -e .venv.old ] || [ -e app.old ] || return 1
+  echo "Going back to the version that worked." >&2
+  stop
+  for part in .venv app; do
+    [ ! -e "$part.old" ] || { rm -rf "$part"; mv "$part.old" "$part"; }
+  done
+  touch packages-updated # try newer packages tomorrow, not every four hours
+  start
+  return 3
+}
+
+refresh() {
+  local before
+  before="$("$HOME_DIR/.venv/bin/python" -m pip freeze)"
+  prepare_packages yt-dlp gallery-dl
+  if [ "$before" = "$(.venv.new/bin/python -m pip freeze)" ]; then
+    rm -rf .venv.new
+    touch packages-updated
+    return 0
+  fi
+  wait_until_idle
+  switch
+}
+
+# The same as install, but it lets downloads finish first.
+update() { install wait_until_idle; }
+
 install() {
   local tool
   TOOLS=""
@@ -104,20 +172,20 @@ install() {
 
   mkdir -p "$HOME_DIR"
   chmod 700 "$HOME_DIR"
-  [ -x "$HOME_DIR/.venv/bin/python" ] || python3.12 -m venv "$HOME_DIR/.venv"
   echo "Installing packages…"
   # Upgrade, because the sites change and old versions of yt-dlp stop working.
-  "$HOME_DIR/.venv/bin/pip" install -q --disable-pip-version-check --upgrade -r "$SOURCE/requirements.txt"
-
-  stop
-  rm -rf "$HOME_DIR/app"
-  cp -R "$SOURCE/app" "$HOME_DIR/app"
+  prepare_packages -r "$SOURCE/requirements.txt"
+  rm -rf "$HOME_DIR/app.new"
+  cp -R "$SOURCE/app" "$HOME_DIR/app.new"
+  ${1:-true}
   (umask 077 && copy_settings)
   write_plist
-  start
+  switch
 }
 
 remove() {
+  launchctl bootout "$DOMAIN/$UPDATER" 2>/dev/null || true
+  rm -f "$HOME/Library/LaunchAgents/$UPDATER.plist" "$HOME/Library/Logs/HollowUpdate.log"
   stop
   rm -f "$PLIST" "$LOG"
   rm -rf "$HOME_DIR"
@@ -125,8 +193,8 @@ remove() {
 }
 
 case "${1:-}" in
-  install | start | remove) "$1" ;;
+  install | update | refresh | start | remove) "$1" ;;
   stop) stop && echo "Hollow is stopped until you next log in." ;;
   status) if running; then echo "Hollow is running."; else echo "Hollow is not running."; exit 1; fi ;;
-  *) sed -n '2,9s/^# \{0,1\}//p' "$0"; exit 1 ;;
+  *) sed -n '2,10s/^# \{0,1\}//p' "$0"; exit 1 ;;
 esac
