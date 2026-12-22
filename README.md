@@ -1,13 +1,23 @@
+<div align="center">
+
 # Hollow
 
 Download video, audio and images from YouTube, Instagram and Pinterest, in files your editing app can open.
 
-[![CI](https://github.com/shawnfrostdev/Hollow/actions/workflows/ci.yml/badge.svg)](https://github.com/shawnfrostdev/Hollow/actions/workflows/ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/shawnfrostdev/Hollow?display_name=release&label=release&color=24242c)](https://github.com/shawnfrostdev/Hollow/releases/latest)
-[![Runs on macOS](https://img.shields.io/badge/runs_on-macOS-24242c?logo=apple)](#install)
-[![Chrome extension](https://img.shields.io/badge/Chrome-extension-24242c?logo=googlechrome&logoColor=white)](#install)
+[![macOS](https://img.shields.io/badge/macOS-000000?style=flat-square&logo=apple&logoColor=white)](#install)
+[![Chrome extension](https://img.shields.io/badge/Chrome_extension-4285F4?style=flat-square&logo=googlechrome&logoColor=white)](#install)
+[![Next.js](https://img.shields.io/badge/Next.js-7C3AED?style=flat-square&logo=nextdotjs&logoColor=white)](apps/web)
+[![React](https://img.shields.io/badge/React-61DAFB?style=flat-square&logo=react&logoColor=black)](apps/web)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](apps/web)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)](apps/extension)
+[![Python](https://img.shields.io/badge/Python-FFD43B?style=flat-square&logo=python&logoColor=black)](apps/api)
+[![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)](apps/api)
+[![FFmpeg](https://img.shields.io/badge/FFmpeg-2E9E3F?style=flat-square&logo=ffmpeg&logoColor=white)](docs/architecture.md)
+[![MIT license](https://img.shields.io/badge/MIT_license-E5484D?style=flat-square)](LICENSE)
 
 ![Hollow's download bar, with Video, Audio and Image buttons and a list of video sizes from 720p to 4K](docs/images/header.png)
+
+</div>
 
 Hollow is for video editors who are tired of clips that won't import. Many sites
 serve AV1 or VP9 video, which After Effects and other editors often refuse.
@@ -132,3 +142,12 @@ this Mac, free the port first with `apps/api/autostart.sh stop`.
 
 [MIT](LICENSE). Use it, change it and share it, as long as you keep the copyright
 notice.
+
+## Star history
+
+<a href="https://star-history.com/#shawnfrostdev/Hollow&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=shawnfrostdev/Hollow&type=Date&theme=dark">
+    <img alt="Graph of Hollow's GitHub stars over time" src="https://api.star-history.com/svg?repos=shawnfrostdev/Hollow&type=Date">
+  </picture>
+</a>
