@@ -1,7 +1,18 @@
 version: 2
 updates:
   - package-ecosystem: npm
-    directories: [/apps/web, /apps/extension]
+    directory: /apps/web
+    schedule: { interval: monthly }
+    groups:
+      npm:
+        update-types: [minor, patch]
+    ignore:
+      # typescript-eslint can't read newer versions, so linting crashes. Raise
+      # this when its peer dependency range allows more.
+      - dependency-name: typescript
+        versions: [">=6.1.0"]
+  - package-ecosystem: npm
+    directory: /apps/extension
     schedule: { interval: monthly }
     groups:
       npm:
