@@ -34,8 +34,11 @@ curl -fL https://github.com/shawnfrostdev/Hollow/releases/latest/download/hollow
 ```
 
 It installs whatever is missing (Homebrew, Python, FFmpeg, Node and Chrome) and
-starts Hollow in the background. Chrome won't let a script add an extension, so
-the last step is yours:
+starts Hollow in the background.
+
+> [!IMPORTANT]
+> Chrome won't let a script add an extension, so the last step is yours. The
+> download bar doesn't appear until you do it.
 
 1. Open `chrome://extensions` and turn on **Developer mode**. Leave it on, or
    Chrome disables the extension.
@@ -83,7 +86,8 @@ Downloads, where macOS may stop Hollow from reading it. Then restart Hollow:
 cd ~/Library/"Application Support"/Hollow && ./autostart.sh stop && ./autostart.sh start
 ```
 
-A cookie file is as good as a password. Don't share or commit it.
+> [!WARNING]
+> A cookie file is as good as a password. Don't share or commit it.
 
 ## Development
 

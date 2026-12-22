@@ -60,5 +60,6 @@ The script runs the tests, builds and signs the setup file, and creates the
 GitHub release. Installed copies pick it up within four hours. A release goes to
 everyone, so try the change yourself first.
 
-Back up the key. Without it, installed copies refuse new versions and each Mac
-has to be set up by hand again.
+> [!WARNING]
+> Back up the key. Without it, installed copies refuse new versions and each Mac
+> has to be set up by hand again.
