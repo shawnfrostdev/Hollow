@@ -22,7 +22,7 @@ async function callApi<T>(path: string, body: unknown): Promise<T> {
 function readableError(detail: unknown): string {
   const text = typeof detail === "string" ? detail : "";
   if (/login|log in|cookies|401|rate-limit/i.test(text)) {
-    return "This site wants a login for that file. Add cookies in apps/api/.env.";
+    return "This site wants a login for that file. See Settings in Hollow's README.";
   }
   return text.replace(/^(Extraction|Stream resolution) failed:\s*/, "").slice(0, 140) || "That didn't work. Try again.";
 }
@@ -79,9 +79,30 @@ async function handle(req: Request): Promise<Media | null> {
   }
 }
 
+// Requests being handled. A reload would cut them off.
+let busy = 0;
+
+/** The updater replaces this extension's files. Chrome needs a reload to use them. */
+async function reloadIfUpdated(): Promise<void> {
+  if (busy > 0) return;
+  try {
+    // Read from disk each time, unlike getManifest().
+    const res = await fetch(browser.runtime.getURL("/manifest.json" as never), { cache: "no-store" });
+    const { version } = (await res.json()) as { version?: string };
+    if (version && version !== browser.runtime.getManifest().version && busy === 0) browser.runtime.reload();
+  } catch {
+    // The files are being replaced right now. The next check will do.
+  }
+}
+
 export default defineBackground(() => {
+  browser.runtime.onStartup.addListener(reloadIfUpdated);
+  browser.runtime.onInstalled.addListener(() => browser.alarms.create("update", { periodInMinutes: 30 }));
+  browser.alarms.onAlarm.addListener(reloadIfUpdated);
+
   browser.runtime.onMessage.addListener((req: Request, _sender, respond) => {
-    handle(req).then(
+    busy++;
+    handle(req).finally(() => busy--).then(
       (data) => respond({ ok: true, data } satisfies Reply),
       (err: unknown) =>
         respond({ ok: false, error: err instanceof Error ? err.message : String(err) } satisfies Reply),

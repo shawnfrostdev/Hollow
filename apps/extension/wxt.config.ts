@@ -8,7 +8,7 @@ export default defineConfig({
   manifest: {
     name: "Hollow",
     description: "Download video, audio and images from YouTube, Instagram and Pinterest.",
-    permissions: ["downloads"],
+    permissions: ["downloads", "alarms"],
     host_permissions: ["http://127.0.0.1:8000/*", "https://i.ytimg.com/*"],
   },
 });
