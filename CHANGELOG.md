@@ -6,6 +6,19 @@ Changes that people using Hollow will notice, newest first. The format follows
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-22
+
+### Changed
+
+- Hollow is now open source under the MIT license.
+- Hollow runs on newer versions of its Python packages.
+
+### Fixed
+
+- The website no longer accepts look-alike addresses such as
+  `youtube.com.evil.com`. Hollow already refused to download from them.
+- The setup file no longer contains the user name of the Mac that built it.
+
 ## [1.0.0] - 2026-12-22
 
 The first stable release.
@@ -20,5 +33,6 @@ The first stable release.
   crashes.
 - Automatic updates. A version that won't start is rolled back.
 
-[Unreleased]: https://github.com/shawnfrostdev/Hollow/compare/v1...HEAD
+[Unreleased]: https://github.com/shawnfrostdev/Hollow/compare/v2...HEAD
+[1.0.1]: https://github.com/shawnfrostdev/Hollow/compare/v1...v2
 [1.0.0]: https://github.com/shawnfrostdev/Hollow/releases/tag/v1
