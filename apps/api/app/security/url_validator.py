@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import ipaddress
-import re
 import socket
 from dataclasses import dataclass
 from typing import Literal
@@ -22,10 +21,13 @@ ALLOWED_HOST_PLATFORM: dict[str, Platform] = {
 
 
 # Spelled out: "pinterest." followed by anything would also match pinterest.evil.com.
-# Same list as the extension's entrypoints/content/index.ts.
-PINTEREST_HOST = re.compile(
-    r"(?:[a-z0-9-]+\.)?pinterest\."
-    r"(?:com|co\.uk|ca|de|fr|es|it|at|ch|ie|pt|se|dk|nz|jp|ph|co\.kr|com\.au|com\.mx|cl|ru)"
+# Same list as the extension's entrypoints/content/index.ts and the website's format.ts.
+PINTEREST_DOMAINS = frozenset(
+    f"pinterest.{ending}"
+    for ending in (
+        "com", "co.uk", "ca", "de", "fr", "es", "it", "at", "ch", "ie", "pt", "se", "dk",
+        "nz", "jp", "ph", "co.kr", "com.au", "com.mx", "cl", "ru",
+    )
 )
 
 
@@ -56,7 +58,8 @@ def _match_platform(hostname: str) -> Platform | None:
     host = hostname.lower().rstrip(".")
     if host in ALLOWED_HOST_PLATFORM:
         return ALLOWED_HOST_PLATFORM[host]
-    if PINTEREST_HOST.fullmatch(host):
+    # Either the bare domain or one subdomain, such as www or a country code.
+    if host in PINTEREST_DOMAINS or host.partition(".")[2] in PINTEREST_DOMAINS:
         return "pinterest"
     return None
 

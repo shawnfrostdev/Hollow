@@ -10,7 +10,7 @@ from app.security.url_validator import _match_platform
 
 @pytest.mark.parametrize(
     "host",
-    ["pinterest.com", "www.pinterest.com", "in.pinterest.com", "pinterest.co.uk", "www.pinterest.de", "pin.it"],
+    ["pinterest.com", "www.pinterest.com", "in.pinterest.com", "pinterest.co.uk", "www.pinterest.de", "www.pinterest.com.au", "pin.it"],
 )
 def test_accepts_pinterest(host):
     assert _match_platform(host) == "pinterest"
@@ -24,7 +24,9 @@ def test_accepts_pinterest(host):
         "pinterest.com.evil.com",
         "notpinterest.com",
         "evil-pinterest.com",
+        "a.b.pinterest.com",
         "youtube.com.evil.com",
+        "notinstagram.com",
     ],
 )
 def test_rejects_lookalikes(host):

@@ -1,12 +1,29 @@
 import type { Platform } from "./types";
 
+const HOSTS = new Map<string, Platform>([
+  ["youtube.com", "youtube"],
+  ["www.youtube.com", "youtube"],
+  ["m.youtube.com", "youtube"],
+  ["music.youtube.com", "youtube"],
+  ["youtu.be", "youtube"],
+  ["instagram.com", "instagram"],
+  ["www.instagram.com", "instagram"],
+  ["pin.it", "pinterest"],
+]);
+
+const PINTEREST_DOMAINS = new Set(
+  "com co.uk ca de fr es it at ch ie pt se dk nz jp ph co.kr com.au com.mx cl ru"
+    .split(" ")
+    .map((ending) => `pinterest.${ending}`),
+);
+
+/** Accepts the same sites as the API's security/url_validator.py. */
 export function detectPlatform(rawUrl: string): Platform | null {
   try {
-    const host = new URL(rawUrl.trim()).hostname.toLowerCase();
-    if (host.includes("youtube.com") || host === "youtu.be") return "youtube";
-    if (host.includes("instagram.com")) return "instagram";
-    if (host.includes("pinterest.") || host === "pin.it") return "pinterest";
-    return null;
+    const host = new URL(rawUrl.trim()).hostname.replace(/\.$/, "");
+    const parent = host.slice(host.indexOf(".") + 1);
+    if (PINTEREST_DOMAINS.has(host) || PINTEREST_DOMAINS.has(parent)) return "pinterest";
+    return HOSTS.get(host) ?? null;
   } catch {
     return null;
   }
