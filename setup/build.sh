@@ -21,7 +21,8 @@ sed -i '' -E "s/\"version\":\"([0-9]+\.[0-9]+)\.[0-9]+\"/\"version\":\"\1.$VERSI
 
 {
   sed "s/^VERSION=0 /VERSION=$VERSION /" setup/setup.sh
-  COPYFILE_DISABLE=1 tar -czf - -C "$FILES" api hollow-extension update.sh update.pub | base64 -b 76
+  # Leave this Mac's user name out of the archive.
+  COPYFILE_DISABLE=1 tar --uid 0 --gid 0 --uname root --gname wheel -czf - -C "$FILES" api hollow-extension update.sh update.pub | base64 -b 76
 } >"$OUT"
 chmod +x "$OUT"
 echo "Made $OUT (version $VERSION)"
