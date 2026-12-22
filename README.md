@@ -55,6 +55,16 @@ It runs a copy of the code, so run the command again after changing the API. It
 uses port 8000; run `apps/api/autostart.sh stop` before starting the API by hand,
 or `remove` to undo it.
 
+To set up another Mac, make a single file that installs everything, including
+Homebrew, Python, FFmpeg and Node:
+
+```bash
+setup/build.sh
+```
+
+Copy `dist/Hollow Setup.command` to the other Mac and run it there with `bash`.
+It contains no cookies or settings.
+
 ## Configuration
 
 Both settings are optional and go in `apps/api/.env`. Never commit cookie files.

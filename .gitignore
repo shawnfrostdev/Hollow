@@ -16,5 +16,8 @@ node_modules/
 .next/
 out/
 
+# Built setup file
+/dist/
+
 # macOS
 .DS_Store
