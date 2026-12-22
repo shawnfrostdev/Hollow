@@ -42,6 +42,19 @@ prefers H.264, and converts video that a site only offers in AV1 or VP9.
 3. Open <http://localhost:3000>. To add the Chrome extension, click **Install
    Extension** there, or follow the [extension guide](apps/extension/README.md).
 
+## Running it in the background
+
+On a Mac, the extension can work without starting the API by hand. This starts
+the API at every login, and restarts it if it crashes:
+
+```bash
+apps/api/autostart.sh install
+```
+
+It runs a copy of the code, so run the command again after changing the API. It
+uses port 8000; run `apps/api/autostart.sh stop` before starting the API by hand,
+or `remove` to undo it.
+
 ## Configuration
 
 Both settings are optional and go in `apps/api/.env`. Never commit cookie files.
