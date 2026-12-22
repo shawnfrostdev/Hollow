@@ -12,10 +12,10 @@ Download video, audio and images from YouTube, Instagram and Pinterest, in files
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)](apps/extension)
 [![Python](https://img.shields.io/badge/Python-FFD43B?style=flat-square&logo=python&logoColor=black)](apps/api)
 [![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)](apps/api)
-[![FFmpeg](https://img.shields.io/badge/FFmpeg-2E9E3F?style=flat-square&logo=ffmpeg&logoColor=white)](docs/architecture.md)
+[![FFmpeg](https://img.shields.io/badge/FFmpeg-2E9E3F?style=flat-square&logo=ffmpeg&logoColor=white)](apps/api)
 [![MIT license](https://img.shields.io/badge/MIT_license-E5484D?style=flat-square)](LICENSE)
 
-![Hollow's download bar, with Video, Audio and Image buttons and a list of video sizes from 720p to 4K](docs/images/header.png)
+![Hollow's download bar, with Video, Audio and Image buttons and a list of video sizes from 720p to 4K](.github/images/header.png)
 
 </div>
 
@@ -122,7 +122,7 @@ npm run dev
 The website is now at <http://localhost:3000>. If Hollow is already installed on
 this Mac, free the port first with `apps/api/autostart.sh stop`.
 
-![The Hollow website, with a box for pasting a link](docs/images/website.png)
+![The Hollow website, with a box for pasting a link](.github/images/website.png)
 
 | Folder | What's in it |
 | :--- | :--- |
@@ -134,7 +134,6 @@ this Mac, free the port first with `apps/api/autostart.sh stop`.
 ## Documentation
 
 - [Contributing](CONTRIBUTING.md): tests, commit style and how to release
-- [Architecture](docs/architecture.md): how the parts work together, and why
 - [Changelog](CHANGELOG.md): what changed in each version
 - [Security](SECURITY.md): how to report a problem, and how updates are signed
 

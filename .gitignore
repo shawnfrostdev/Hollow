@@ -19,5 +19,8 @@ out/
 # Built setup file
 /dist/
 
+# Private notes
+/docs/
+
 # macOS
 .DS_Store
