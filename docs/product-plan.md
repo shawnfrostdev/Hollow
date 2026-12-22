@@ -1,5 +1,8 @@
 # Hollow — Architecture, Tech Stack & Implementation Guide
 
+> This is the original plan, kept for reference. Much of it was built differently
+> or not at all. See [Architecture](architecture.md) for how Hollow works today.
+
 > **Purpose:** A comprehensive engineering blueprint for building **Hollow**, a web application tailored for **video editors** to extract, download, and convert videos, audio, and images from **YouTube, Pinterest, and Instagram** into edit-ready formats.
 
 ---

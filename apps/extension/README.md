@@ -10,6 +10,8 @@ A floating bar that downloads video, audio and images from YouTube, Instagram an
 
 The website's **Install Extension** button serves a zip of the build. `npm run package` refreshes both the zip and the folder.
 
+People who installed Hollow with the setup file don't need these steps, and get updates by themselves.
+
 After a rebuild, click the reload icon on the extension's card, then reload any open tabs.
 
 YouTube and all audio downloads need the Hollow API running at `http://127.0.0.1:8000`.
