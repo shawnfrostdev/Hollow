@@ -2,6 +2,7 @@
 
 Download video, audio and images from YouTube, Instagram and Pinterest, in files your editing app can open.
 
+[![CI](https://github.com/shawnfrostdev/Hollow/actions/workflows/ci.yml/badge.svg)](https://github.com/shawnfrostdev/Hollow/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/shawnfrostdev/Hollow?display_name=release&label=release&color=24242c)](https://github.com/shawnfrostdev/Hollow/releases/latest)
 [![Runs on macOS](https://img.shields.io/badge/runs_on-macOS-24242c?logo=apple)](#install)
 [![Chrome extension](https://img.shields.io/badge/Chrome-extension-24242c?logo=googlechrome&logoColor=white)](#install)
