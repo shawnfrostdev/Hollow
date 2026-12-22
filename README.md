@@ -2,7 +2,7 @@
 
 # Hollow
 
-Download video, audio and images from YouTube, Instagram and Pinterest, in files your editing app can open.
+A media toolkit for video editors: get clips, sound and images from the web, ready for your timeline.
 
 [![macOS](https://img.shields.io/badge/macOS-000000?style=flat-square&logo=apple&logoColor=white)](#install)
 [![Chrome extension](https://img.shields.io/badge/Chrome_extension-4285F4?style=flat-square&logo=googlechrome&logoColor=white)](#install)
@@ -19,21 +19,32 @@ Download video, audio and images from YouTube, Instagram and Pinterest, in files
 
 </div>
 
-Hollow is for video editors who are tired of clips that won't import. Many sites
+Finding a clip is easy. Getting it into your editing app often isn't: many sites
 serve AV1 or VP9 video, which After Effects and other editors often refuse.
-Hollow picks H.264 when the site has it and converts the video when it doesn't.
+Hollow gets you the file and makes sure it opens. It picks H.264 when the site
+has it and converts the video when it doesn't.
 
-It's a Chrome extension that adds a small download bar to all three sites. A
-background program on your Mac does the heavy work, so there is no account and no
-server in between. The repo also has a website where you paste a link, which you
-[run yourself](#development).
+Everything runs on your own Mac, so there is no account and no server in between.
+Use it from a small bar on YouTube, Instagram and Pinterest, or paste a link into
+the website, which you [run yourself](#development).
 
+- [What Hollow does](#what-hollow-does)
 - [Install](#install)
-- [What you can download](#what-you-can-download)
+- [Supported sites](#supported-sites)
 - [Settings](#settings)
 - [Development](#development)
 - [Documentation](#documentation)
 - [License](#license)
+
+## What Hollow does
+
+| Tool | What it does | Status |
+| :--- | :--- | :--- |
+| Save | Video, audio, images, thumbnails and whole carousels | Works |
+| Convert while saving | Turns AV1 and VP9 into H.264, or HEVC for HDR and anything above 4K | Works |
+| Extract audio | Saves just the sound from a video, as MP3 or WAV | Works |
+| Audio editor | Changes the speed without changing the pitch | In progress |
+| File converter | Converts your own files to ProRes, WAV, PNG and more | In progress |
 
 ## Install
 
@@ -64,7 +75,7 @@ bash /tmp/hollow-setup.command remove
 
 If that file is gone, run the `curl` part of the install command again first.
 
-## What you can download
+## Supported sites
 
 | Site | Files | Best quality |
 | :--- | :--- | :--- |
