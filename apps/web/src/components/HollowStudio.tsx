@@ -327,7 +327,7 @@ export function HollowStudio() {
             <div className="order-3 flex w-full items-center justify-center gap-1 rounded-[14px] bg-[#1b1b21] p-1 sm:order-2 sm:w-auto">
               {(
                 [
-                  { id: "downloader", label: "Video Downloader" },
+                  { id: "downloader", label: "Get Media" },
                   { id: "editor", label: "Audio Editor" },
                   { id: "converter", label: "Converter" },
                 ] as const
@@ -360,10 +360,10 @@ export function HollowStudio() {
             <div className="flex w-full flex-col items-center gap-5">
               <div className="flex flex-col items-center gap-1.5 text-center">
                 <h1 className="text-xl font-semibold tracking-tight text-[#f4f4f6] sm:text-2xl">
-                  YouTube, Instagram &amp; Pinterest
+                  Get media for your timeline
                 </h1>
                 <p className="text-xs text-[#9898a6] sm:text-sm">
-                  Download videos, audio tracks, and original images.
+                  Video, audio and images from YouTube, Instagram and Pinterest, in formats your editing app can open.
                 </p>
               </div>
 
